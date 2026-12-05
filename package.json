@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/glowbuds/build.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/glowbuds/build.mjs",
     "build": "next build",
     "museum:curate:holders": "node scripts/curate-museum-collector-assets.mjs",
     "export:terrarium-manifold": "node scripts/build-terrarium-manifold.mjs",
@@ -52,6 +54,7 @@
     "eslint-config-next": "16.4.6",
     "pngjs": "^7.0.0",
     "typescript": "latest",
+    "vite": "8.3.5",
     "vitest": "4.1.12"
   },
   "overrides": {
