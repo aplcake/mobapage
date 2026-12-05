@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Glowbud #__ID__</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: light; font-family: Inter, system-ui, sans-serif; --ink: #18213b; }
+  * { box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; margin: 0; background: __BG__; }
+  #art, #scene, canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #art { image-rendering: pixelated; object-fit: contain; user-select: none; -webkit-user-select: none; }
+  #scene { visibility: hidden; }
+  #scene.showing { visibility: visible; }
+  canvas { touch-action: none; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  #switch { position: absolute; right: max(clamp(7px,2.5vmin,20px),env(safe-area-inset-right)); top: max(clamp(7px,2.5vmin,20px),env(safe-area-inset-top));
+    padding: 3px; background: #fffdf6da; border: 1px solid #ffffff91; border-radius: 14px; white-space: nowrap; box-shadow: 0 3px 10px #11192c22; }
+  button { font: 750 clamp(12px,2.8vmin,15px) Inter, system-ui, sans-serif; letter-spacing: .02em; color: var(--ink);
+    width: clamp(40px,10vmin,54px); height: clamp(32px,8vmin,41px); border-radius: 10px; border: 0; cursor: pointer;
+    padding: 0; background: transparent; touch-action: manipulation; }
+  button[aria-pressed=true] { background: var(--ink); color: #fffdf6; }
+  button:focus-visible, canvas:focus-visible { outline: 3px solid #3756d3; outline-offset: -3px; }
+  @media (hover:hover) { button[aria-pressed=false]:hover { background: #18213b16; } }
+  @media (max-width:280px),(max-height:280px) {
+    #switch { padding: 2px; border-radius: 10px; }
+    button { width: 28px; height: 26px; border-radius: 7px; font-size: 11px; }
+  }
+  #status:not(:empty) { position: absolute; bottom: max(4%,env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+    width: max-content; max-width: 88%; padding: 8px 14px; border-radius: 12px; color: white; background: #18213bee; font-size: 13px; text-align: center; }
+</style>
+</head>
+<body>
+<img id="art" src="./art/__ID__.png" draggable="false" alt="Glowbud #__ID__, original pixel artwork">
+<div id="scene"></div>
+<div id="switch" role="group" aria-label="Artwork view" hidden><button id="flat" aria-pressed="true">2D</button><button id="model" aria-pressed="false">3D</button></div>
+<div id="status" role="status"></div>
+<script type="application/json" id="token">__TOKEN__</script>
+<script>
+(() => {
+  const el = id => document.getElementById(id)
+  const scene = el('scene')
+  let viewer, request, useModel = false
+
+  function update() {
+    const ready = Boolean(useModel && viewer)
+    el('flat').setAttribute('aria-pressed', !useModel)
+    el('model').setAttribute('aria-pressed', useModel)
+    scene.classList.toggle('showing', ready)
+    el('art').hidden = ready
+    el('status').textContent = useModel && !ready ? 'Loading 3D…' : ''
+    if (viewer) viewer.setActive(ready && !document.hidden)
+  }
+  function failed() {
+    const announce = useModel
+    useModel = false
+    if (viewer) viewer.close()
+    viewer = request = undefined
+    scene.replaceChildren()
+    update()
+    if (announce) el('status').textContent = '3D is unavailable. Tap 3D to retry.'
+  }
+  async function load() {
+    if (!window.mountGlowbud) {
+      await new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = './__JS__'
+        script.onload = resolve
+        script.onerror = () => { script.remove(); reject() }
+        document.head.append(script)
+      })
+    }
+    viewer = await window.mountGlowbud(scene, JSON.parse(el('token').textContent), failed)
+    update()
+  }
+  el('flat').onclick = () => { useModel = false; update() }
+  el('model').onclick = () => {
+    useModel = true
+    update()
+    if (!request) request = load().catch(failed)
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (viewer) viewer.setActive(useModel && !document.hidden)
+  })
+  el('switch').hidden = false
+})()
+</script>
+</body>
+</html>
